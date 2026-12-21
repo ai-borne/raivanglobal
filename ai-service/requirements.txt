@@ -28,7 +28,7 @@ feedparser>=6.0.0
 defusedxml>=0.0.2
 
 # Scheduling
-apscheduler>=3.10.0
+apscheduler>=3.11.3
 
 # Security
 cryptography>=44.0.0
