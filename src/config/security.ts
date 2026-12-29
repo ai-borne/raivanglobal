@@ -52,8 +52,11 @@ export const SECURITY_HEADERS = {
   'X-XSS-Protection': '0',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
 } as const;
+
+/** Body of the 403 for a browser write from another origin (same-origin.ts). */
+export const CROSS_ORIGIN_ERROR = 'Cross-origin request refused';
 
 export const RATE_LIMITS = {
   AI_ENDPOINT_WINDOW_MS: 1000,

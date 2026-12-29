@@ -169,8 +169,8 @@ describe('Security config', () => {
     expect(SECURITY_HEADERS['X-Frame-Options']).toBe('DENY');
   });
 
-  it('HSTS is set with preload', () => {
-    expect(SECURITY_HEADERS['Strict-Transport-Security']).toContain('preload');
+  it('HSTS covers subdomains', () => {
+    expect(SECURITY_HEADERS['Strict-Transport-Security']).toContain('includeSubDomains');
   });
 
   it('rate limits are positive integers', () => {
