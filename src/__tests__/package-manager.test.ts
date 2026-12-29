@@ -54,4 +54,10 @@ describe('package manager', () => {
   it.each(['prisma', 'dotenv'])('%s is a production dependency (migrations need it)', (name) => {
     expect(pkg.dependencies).toHaveProperty([name]);
   });
+
+  // Unlike npm, pnpm hands a bare `--` on to the script, and Jest then reads the
+  // flags after it as file name patterns and finds no tests.
+  it('CI passes script flags without npm’s `--` separator', () => {
+    expect(workflow).not.toMatch(/pnpm (run )?[\w:]+ -- /);
+  });
 });

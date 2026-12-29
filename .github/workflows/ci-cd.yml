@@ -87,7 +87,7 @@ jobs:
           DATABASE_URL: 'postgresql://localhost/dummy'
 
       - name: Run Jest tests
-        run: pnpm test -- --coverage --passWithNoTests
+        run: pnpm test --coverage --passWithNoTests
         continue-on-error: false
 
       - name: Upload coverage to Codecov
