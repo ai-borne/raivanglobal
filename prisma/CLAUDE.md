@@ -4,8 +4,8 @@ Database schema, migrations, generated client. PostgreSQL + pgvector.
 
 ## Rules
 
-- **Never edit `src/generated/prisma/`** — run `npx prisma generate` to regenerate
-- **Schema changes require migration** — run `npx prisma migrate dev --name <desc>`
+- **Never edit `src/generated/prisma/`** — run `pnpm exec prisma generate` to regenerate
+- **Schema changes require migration** — run `pnpm exec prisma migrate dev --name <desc>`
 - **`SessionEvent` is append-only** — no UPDATE or DELETE, ever (Rule 15)
 - **`AdminAction` is append-only** — no UPDATE or DELETE, ever (Rule 15)
 - **`CppChunk` uses `vector(3072)`** — embedding model must stay consistent with `gemini-embedding-exp-03-07`

@@ -6,12 +6,12 @@ must reconcile to **zero** before the next phase begins.
 
 ## Definition of Done (every phase)
 
-1. `npm run lint` — 0 warnings
-2. `npm run type-check` — clean
-3. `npx prettier --check "src/**/*.{ts,tsx,css}"` — clean (CI-enforced)
-4. `npm run check:file-length` — no new <300-line violations
-5. `npm test` — all green
-6. `npm run build` — succeeds
+1. `pnpm run lint` — 0 warnings
+2. `pnpm run type-check` — clean
+3. `pnpm exec prettier --check "src/**/*.{ts,tsx,css}"` — clean (CI-enforced)
+4. `pnpm run check:file-length` — no new <300-line violations
+5. `pnpm test` — all green
+6. `pnpm run build` — succeeds
 7. Backend `ruff check .` + `pytest -m "not integration"` — green (when backend touched)
 8. Tech-debt ledger for the phase reconciled to zero
 
@@ -170,7 +170,7 @@ documented cutover gated on the role switch, not deferred work hidden from the l
 2. Route user-facing reads/writes of these tables through `withUserContext(userId, …)`.
 3. Route admin/service cross-tenant access through `withRlsBypass(…)` behind the existing
    admin/service auth checks.
-4. Re-run `npm run db:verify-rls` against the target instance.
+4. Re-run `pnpm run db:verify-rls` against the target instance.
 
 #### Tech-debt ledger — RECONCILED TO ZERO
 

@@ -23,7 +23,7 @@ const steps: Step[] = workflow
   .slice(1)
   .map((text) => ({ name: text.match(/name:\s*(.+)/)?.[1]?.trim() ?? text.split('\n')[0], text }));
 
-const SCAN = /trivy|bandit|npm audit|pip-audit|gitleaks|dependency-check|sarif/i;
+const SCAN = /trivy|bandit|pnpm audit|pip-audit|gitleaks|dependency-check|sarif/i;
 const scanSteps = steps.filter((s) => SCAN.test(s.text));
 const trivySteps = steps.filter((s) => /uses:\s*aquasecurity\/trivy-action/.test(s.text));
 const REPORT_ONLY = /\(report only\)/;
@@ -31,7 +31,7 @@ const REPORT_ONLY = /\(report only\)/;
 describe('scan steps can fail the build', () => {
   it('finds the scans this test is meant to guard', () => {
     const names = scanSteps.map((s) => s.name).join(' | ');
-    for (const tool of [/bandit/i, /pip-audit/i, /npm audit/i, /gitleaks/i, /trivy/i]) {
+    for (const tool of [/bandit/i, /pip-audit/i, /pnpm audit/i, /gitleaks/i, /trivy/i]) {
       expect(names).toMatch(tool);
     }
   });
@@ -51,7 +51,7 @@ describe('scan steps can fail the build', () => {
 
   it('`|| true` appears only on the known e2e debt line (MASTER.md S20)', () => {
     const hits = workflow.split('\n').filter((l) => /\|\|\s*true/.test(l));
-    expect(hits).toEqual(['        run: npm run test:e2e || true']);
+    expect(hits).toEqual(['        run: pnpm run test:e2e || true']);
   });
 });
 
@@ -97,8 +97,8 @@ describe('Trivy', () => {
 });
 
 describe('every other gate', () => {
-  it('npm audit fails on high', () => {
-    expect(workflow).toMatch(/npm audit --audit-level=high/);
+  it('pnpm audit fails on high', () => {
+    expect(workflow).toMatch(/pnpm audit --audit-level=high/);
   });
 
   it('bandit fails on high severity findings outside tests', () => {

@@ -234,7 +234,7 @@ pip install -r requirements.txt
 python scripts/seed_cpp_embeddings.py
 
 # 8. Verify in database
-npx prisma studio  # Check cpp_chunks table
+pnpm exec prisma studio  # Check cpp_chunks table
 
 # 9. Test pgvector search
 curl -X POST http://localhost:8000/ai/search-chunks \

@@ -125,8 +125,8 @@ Error: Element type is invalid. Received a promise that resolves to: undefined
 
 The existing pre-commit hook runs:
 ```bash
-npm run lint  # ESLint catches missing 'use client' if configured
-npm run type-check  # TypeScript doesn't catch 'use client' (it's a comment)
+pnpm run lint  # ESLint catches missing 'use client' if configured
+pnpm run type-check  # TypeScript doesn't catch 'use client' (it's a comment)
 ```
 
 **Recommendation:** Add a custom ESLint rule to catch this:
@@ -185,13 +185,13 @@ grep -r "FreeSummaryView" src --include="*.tsx" | grep -v node_modules
 
 ```bash
 # Run the new test
-npm test -- src/components/landing/__tests__/SampleReportPreview.test.tsx
+pnpm test src/components/landing/__tests__/SampleReportPreview.test.tsx
 
 # Run all landing tests
-npm test -- landing
+pnpm test landing
 
 # Run all tests
-npm test
+pnpm test
 ```
 
 All tests pass ✓

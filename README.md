@@ -9,9 +9,9 @@ AI-driven physical security audit SaaS for HNIs and enterprises.
 docker-compose up -d postgres
 
 # Next.js frontend (port 3000)
-npm install
+pnpm install
 cp .env.example .env
-npm run dev
+pnpm run dev
 
 # FastAPI AI service (port 8000)
 cd ai-service
@@ -24,7 +24,7 @@ uvicorn main:app --reload --port 8000
 
 ```bash
 # Frontend tests
-npm test
+pnpm test
 
 # AI service tests
 cd ai-service && source .venv/bin/activate && pytest

@@ -7,7 +7,7 @@
  * are pinned the same way (MASTER.md S18).
  */
 
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 const FLOORS: Record<string, string> = {
@@ -20,11 +20,21 @@ const FLOORS: Record<string, string> = {
   '@prisma/client': '7.10.1',
   'deepmerge-ts': '8.0.0',
   effect: '3.22.1',
+  mysql2: '3.25.0',
+  parse5: '8.1.1',
 };
 
-function installedVersion(pkg: string): string {
-  const file = join(process.cwd(), 'node_modules', pkg, 'package.json');
-  return (JSON.parse(readFileSync(file, 'utf8')) as { version: string }).version;
+const STORE = join(process.cwd(), 'node_modules', '.pnpm');
+
+/** Every installed copy: pnpm keeps one folder per package version in its store. */
+function installedVersions(pkg: string): string[] {
+  const prefix = `${pkg.replace('/', '+')}@`;
+  return readdirSync(STORE)
+    .filter((dir) => dir.startsWith(prefix))
+    .map((dir) => {
+      const file = join(STORE, dir, 'node_modules', pkg, 'package.json');
+      return (JSON.parse(readFileSync(file, 'utf8')) as { version: string }).version;
+    });
 }
 
 /** Compares numeric parts in order; good enough for x.y.z and x.y.z-beta.N. */
@@ -46,7 +56,9 @@ describe('dependency security floor', () => {
     expect(isAtLeast('16.10.0', '16.5.1')).toBe(true);
   });
 
-  it.each(Object.entries(FLOORS))('%s is at or above %s', (pkg, floor) => {
-    expect(isAtLeast(installedVersion(pkg), floor)).toBe(true);
+  it.each(Object.entries(FLOORS))('every installed %s is at or above %s', (pkg, floor) => {
+    const versions = installedVersions(pkg);
+    expect(versions.length).toBeGreaterThan(0);
+    expect(versions.filter((v) => !isAtLeast(v, floor))).toEqual([]);
   });
 });

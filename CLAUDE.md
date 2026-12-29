@@ -24,14 +24,16 @@ Admins run a web scraper that enriches the knowledge base and auto-posts to Link
 
 ### Next.js Frontend
 
+pnpm only (version pinned in `package.json` → `packageManager`; settings and forced versions in `pnpm-workspace.yaml`). A package must be listed in `package.json` before code can import it. A new install script stays blocked until added to `allowBuilds`.
+
 ```bash
-npm run dev          # start dev server (localhost:3000)
-npm run build        # production build
-npm run lint         # ESLint (0 warnings allowed)
-npm run type-check   # tsc --noEmit
-npm test             # Jest unit tests
-npm run test:ci      # Jest with coverage (used in CI)
-npm run format       # Prettier write
+pnpm run dev          # start dev server (localhost:3000)
+pnpm run build        # production build
+pnpm run lint         # ESLint (0 warnings allowed)
+pnpm run type-check   # tsc --noEmit
+pnpm test             # Jest unit tests
+pnpm run test:ci      # Jest with coverage (used in CI)
+pnpm run format       # Prettier write
 ```
 
 ### Python FastAPI (AI service)
@@ -49,8 +51,8 @@ pytest tests/test_questionnaire.py -k "test_branch"   # run a single test
 ### Database
 
 ```bash
-npx prisma migrate dev
-npx prisma generate
+pnpm exec prisma migrate dev
+pnpm exec prisma generate
 ```
 
 Migration folder names sort lexicographically (not numerically) to determine apply order on a from-scratch bootstrap — always let `prisma migrate dev --name X` generate its default `YYYYMMDDHHMMSS_name` prefix. Never hand-roll a bare/zero-padded integer prefix.
