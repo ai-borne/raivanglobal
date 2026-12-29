@@ -105,8 +105,7 @@ export async function startSession(track: string, captchaToken?: string): Promis
     // 409 means an active session already exists — try to resume it transparently.
     if (err instanceof Error && (err as unknown as Record<string, unknown>).statusCode === 409) {
       const serverSessionId = (err as unknown as Record<string, unknown>).sessionId as
-        | string
-        | undefined;
+        string | undefined;
       const cachedSessionId = serverSessionId || getStoredSessionId(track);
       if (cachedSessionId) {
         try {

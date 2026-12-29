@@ -56,7 +56,7 @@ describe('initSentry', () => {
       scope.setSDKProcessingMetadata({
         normalizedRequest: {
           method: 'POST',
-          url: `https://raivanglobal.com/api/questionnaire/answer?email=${EMAIL}`,
+          url: `https://audit.raivanglobal.com/api/questionnaire/answer?email=${EMAIL}`,
           data: JSON.stringify({ answer: SECRET_ANSWER }),
           headers: { cookie: 'authjs.session-token=sess-secret', 'x-user-email': EMAIL },
           cookies: { 'authjs.session-token': 'sess-secret' },

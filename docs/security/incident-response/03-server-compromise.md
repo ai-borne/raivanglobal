@@ -58,7 +58,7 @@ key and the data sit on the same machine (S5 noted this).
 - **Cloudflare account or DNS takeover**: rotate the Cloudflare password and API tokens, check
   DNS records and the nameservers at Hostinger, and look for new `A`/`MX`/`TXT` records.
 - **Certificate misuse**: Caddy gets certificates via Let's Encrypt. Check certificate
-  transparency logs for unexpected certificates on `raivanglobal.com`.
+  transparency logs for unexpected certificates on `audit.raivanglobal.com`.
 
 ## Untested
 

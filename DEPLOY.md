@@ -24,14 +24,15 @@ alias dc='docker compose --env-file .env.docker -f docker-compose.yml -f docker-
 4. In a **new** terminal, confirm `ssh deploy@<VPS_IP>` works before closing the root session.
    Root login and password login are now disabled.
 
-## 2. DNS (Cloudflare in front, registration stays at Hostinger)
+## 2. DNS (at Hostinger)
 
-1. Add `raivanglobal.com` to Cloudflare (free plan). Copy the two nameservers it gives you.
-2. Hostinger hPanel → Domains → raivanglobal.com → **Nameservers** → set Cloudflare's two.
-3. Cloudflare DNS: `A raivanglobal.com → <VPS_IP>` and `A www → <VPS_IP>`, **DNS only (grey cloud)**
-   for now, so Caddy can obtain its certificate.
-4. After the site works over HTTPS (step 5): switch both to **Proxied (orange cloud)** and set
-   SSL/TLS mode to **Full (strict)**.
+1. Hostinger hPanel → Domains → raivanglobal.com → DNS records: `A audit → <VPS_IP>`.
+2. Set it before starting Caddy (section 5), so it can obtain its certificate.
+
+`SITE_DOMAIN` is the app's address. `RETIRED_DOMAIN` is the old one (`raivanglobal.com`): while its
+`A` and `www` records still point here, Caddy redirects it temporarily to `SITE_DOMAIN` (see
+`deploy/Caddyfile`). The move itself: [docs/AUDIT_DOMAIN_MOVE.md](docs/AUDIT_DOMAIN_MOVE.md).
+After editing `deploy/Caddyfile`, run `dc up -d --force-recreate caddy`.
 
 ## 3. Code + secrets on the server
 
@@ -85,16 +86,16 @@ dc ps                       # all services "running"/"healthy"
 dc logs -f caddy            # watch for "certificate obtained successfully"
 ```
 
-Open https://raivanglobal.com.
+Open https://audit.raivanglobal.com.
 
 ## 6. Production settings in third-party consoles
 
-| Service         | Setting                                                                      |
-| --------------- | ---------------------------------------------------------------------------- |
-| Google OAuth    | Redirect URI `https://raivanglobal.com/api/auth/callback/google`             |
-| Microsoft Entra | Redirect URI `https://raivanglobal.com/api/auth/callback/microsoft-entra-id` |
-| Razorpay        | Live keys in `.env.docker`; webhook URL pointing at the production domain    |
-| Turnstile       | Add `raivanglobal.com` to the widget's hostnames                             |
+| Service         | Setting                                                                            |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Google OAuth    | Redirect URI `https://audit.raivanglobal.com/api/auth/callback/google`             |
+| Microsoft Entra | Redirect URI `https://audit.raivanglobal.com/api/auth/callback/microsoft-entra-id` |
+| Razorpay        | Live keys in `.env.docker`; webhook URL pointing at the production domain          |
+| Turnstile       | Add `audit.raivanglobal.com` to the widget's hostnames                             |
 
 Both provider ids match `src/lib/auth` (`google`, `microsoft-entra-id`).
 
@@ -223,7 +224,7 @@ dc up -d --build
 Left empty, Sentry stays off. Only server errors are sent, with no request bodies, headers,
 user data or local variables (`src/lib/monitoring/sentry.ts`, `ai-service/monitoring.py`).
 
-Uptime monitors should poll `https://raivanglobal.com/api/health`: `200` means the web app,
+Uptime monitors should poll `https://audit.raivanglobal.com/api/health`: `200` means the web app,
 the database and the AI service all answered; `503` means one of them did not.
 
 ### One-time: job heartbeats (Better Stack)
@@ -319,11 +320,11 @@ characters. Every ciphertext names the key that wrote it, so the old key keeps w
 
 ## Troubleshooting
 
-| Symptom                               | Check                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| Caddy can't get a certificate         | DNS must point at the VPS and be **grey cloud** until the first cert is issued |
-| `UntrustedHost` from NextAuth         | `AUTH_TRUST_HOST=true` is set in `docker-compose.prod.yml`                     |
-| Next.js exits at boot naming env vars | `validateServerEnv()` — fill the named values in `.env.docker`                 |
-| Postgres won't start: key permissions | Re-run `sudo chown 999:999 secrets/pg-tls/*` and `chmod 600 server.key`        |
-| Report PDF generation fails           | `dc logs fastapi` — Chromium is installed in the image (Playwright)            |
-| No "report ready" email               | `RESEND_API_KEY` set; sending domain verified in Resend; `dc logs fastapi`     |
+| Symptom                               | Check                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| Caddy can't get a certificate         | The DNS records must point at the VPS (Hostinger, section 2)               |
+| `UntrustedHost` from NextAuth         | `AUTH_TRUST_HOST=true` is set in `docker-compose.prod.yml`                 |
+| Next.js exits at boot naming env vars | `validateServerEnv()` — fill the named values in `.env.docker`             |
+| Postgres won't start: key permissions | Re-run `sudo chown 999:999 secrets/pg-tls/*` and `chmod 600 server.key`    |
+| Report PDF generation fails           | `dc logs fastapi` — Chromium is installed in the image (Playwright)        |
+| No "report ready" email               | `RESEND_API_KEY` set; sending domain verified in Resend; `dc logs fastapi` |

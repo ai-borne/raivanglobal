@@ -14,7 +14,7 @@ until you can show otherwise.** Severity: SEV2, SEV1 if there is any sign of use
 4. Set every new value with `./deploy/set-env.sh KEY` (hidden input, nothing in shell history).
    Generate random values on your own machine with `openssl rand -hex 32` and save them in the
    password manager before they touch the server.
-5. Apply: `dc up -d` (add `--build` only if code changed). Check `https://raivanglobal.com/api/health`
+5. Apply: `dc up -d` (add `--build` only if code changed). Check `https://audit.raivanglobal.com/api/health`
    returns 200 and `dc logs fastapi nextjs` shows no startup errors.
 6. If it was in git: remove it from the current tree **and** treat it as public forever, because
    history keeps it (this is what S19 found). Rotation is the fix, not deletion. Run the
