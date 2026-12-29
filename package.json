@@ -66,6 +66,8 @@
     "typescript": "^5"
   },
   "overrides": {
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "mysql2": "^3.25.0",
+    "parse5": "^8.1.1"
   }
 }
