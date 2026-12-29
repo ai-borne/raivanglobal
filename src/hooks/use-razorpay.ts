@@ -24,12 +24,7 @@ interface UseRazorpayOptions {
 }
 
 type CheckoutState =
-  | 'idle'
-  | 'creating_order'
-  | 'checkout_open'
-  | 'verifying'
-  | 'success'
-  | 'error';
+  'idle' | 'creating_order' | 'checkout_open' | 'verifying' | 'success' | 'error';
 
 export function useRazorpay({ sessionId, onSuccess, onFailure }: UseRazorpayOptions) {
   const [state, setState] = useState<CheckoutState>('idle');
