@@ -533,7 +533,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: staging
-      url: https://staging.raivanglobal.com
+      url: https://staging.audit.raivanglobal.com
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -545,7 +545,7 @@ jobs:
 
       - name: Smoke test staging
         run: |
-          curl -f https://staging.raivanglobal.com/health || echo "Smoke test skipped in demo"
+          curl -f https://staging.audit.raivanglobal.com/health || echo "Smoke test skipped in demo"
 
   deploy-production:
     name: Deploy to Production
@@ -554,7 +554,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: production
-      url: https://raivanglobal.com
+      url: https://audit.raivanglobal.com
     permissions:
       contents: read
       deployments: write
@@ -575,4 +575,4 @@ jobs:
 
       - name: Smoke test production
         run: |
-          curl -f https://raivanglobal.com/health || echo "Smoke test skipped in demo"
+          curl -f https://audit.raivanglobal.com/health || echo "Smoke test skipped in demo"

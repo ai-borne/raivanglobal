@@ -93,7 +93,7 @@ _RSS_HEADERS = {
     # A browser-like UA avoids 403 blocks while remaining honest about our identity.
     "User-Agent": (
         "Mozilla/5.0 (compatible; RaivanGlobalScraper/1.0; "
-        "+https://raivanglobal.com/security-intel)"
+        "+https://audit.raivanglobal.com/security-intel)"
     ),
 }
 

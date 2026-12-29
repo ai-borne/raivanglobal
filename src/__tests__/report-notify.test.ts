@@ -40,7 +40,7 @@ const job = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   process.env.AI_SERVICE_KEY = 'service-key';
-  process.env.NEXTAUTH_URL = 'https://raivanglobal.com';
+  process.env.NEXTAUTH_URL = 'https://audit.raivanglobal.com';
   mockFindUnique.mockResolvedValue(job());
   mockUpdateMany.mockResolvedValue({ count: 1 });
   mockSend.mockResolvedValue({ success: true });
@@ -52,7 +52,7 @@ describe('notifyReportFinished', () => {
     const mail = mockSend.mock.calls[0][0];
     expect(mail.to).toBe(OWNER);
     expect(mail.subject).toMatch(/ready/i);
-    expect(mail.body).toContain(`https://raivanglobal.com/report/${JOB_ID}/summary`);
+    expect(mail.body).toContain(`https://audit.raivanglobal.com/report/${JOB_ID}/summary`);
   });
 
   it('sends a failure email linking to the retry screen', async () => {

@@ -5,7 +5,7 @@ Internal notes are marked _[internal]_ and must be removed from the copy that go
 
 ## 1. About the system
 
-Raivan Global (`raivanglobal.com`) is a physical security audit service for high-net-worth
+Raivan Global (`audit.raivanglobal.com`) is a physical security audit service for high-net-worth
 individuals and enterprises. A signed-in user answers an AI-guided questionnaire about their
 property or facility, then pays to unlock a PDF audit report. Answers, the AI's reasoning and the
 report PDFs are sensitive: they describe weaknesses in real people's homes and companies.
