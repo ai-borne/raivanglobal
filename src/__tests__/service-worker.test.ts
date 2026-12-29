@@ -9,7 +9,7 @@ import path from 'path';
 import vm from 'vm';
 
 const SOURCE = fs.readFileSync(path.join(process.cwd(), 'public', 'sw.js'), 'utf-8');
-const ORIGIN = 'https://raivanglobal.com';
+const ORIGIN = 'https://audit.raivanglobal.com';
 const OFFLINE = { offline: true };
 
 type FetchListener = (event: unknown) => void;

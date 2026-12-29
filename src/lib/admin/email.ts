@@ -55,7 +55,7 @@ export async function sendLeadEmail(params: SendEmailParams): Promise<SendEmailR
 
   try {
     const { data, error } = await client.emails.send({
-      from: `${APP.NAME} <noreply@${new URL(APP.URL).hostname}>`,
+      from: `${APP.NAME} <${APP.SENDER_EMAIL}>`,
       to: [params.to],
       subject: params.subject,
       text: params.body,

@@ -8,7 +8,9 @@ export const APP = {
   TAGLINE: 'Security gaps you didn\u2019t know existed',
   DESCRIPTION:
     'AI-driven physical security audit for HNIs and enterprises, grounded in CPP Seven Precis methodology.',
-  URL: 'https://raivanglobal.com',
+  URL: 'https://audit.raivanglobal.com',
+  // Its domain must stay the one verified in Resend, whatever URL says.
+  SENDER_EMAIL: 'noreply@raivanglobal.com',
   SUPPORT_EMAIL: 'support@raivanglobal.com',
 } as const;
 
