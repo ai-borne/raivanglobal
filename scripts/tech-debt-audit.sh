@@ -16,7 +16,7 @@ echo ""
 # ============================================================================
 echo "## 1. Code Quality — TypeScript/JavaScript (ESLint)"
 echo ""
-if npm run lint 2>&1 | grep -i error; then
+if pnpm run lint 2>&1 | grep -i error; then
   echo ""
 else
   echo "✅ No ESLint errors found"
@@ -28,7 +28,7 @@ fi
 # ============================================================================
 echo "## 2. Type Safety — TypeScript (tsc)"
 echo ""
-if npm run type-check 2>&1 | grep -i error; then
+if pnpm run type-check 2>&1 | grep -i error; then
   echo ""
 else
   echo "✅ No type errors found"
@@ -55,7 +55,7 @@ cd ..
 echo "## 4. Test Coverage"
 echo ""
 echo "### Next.js Tests"
-npm run test:ci 2>&1 | grep -E "TOTAL|Tests:|Statements:" || echo "ℹ️  Run: npm run test:ci (from project root)"
+pnpm run test:ci 2>&1 | grep -E "TOTAL|Tests:|Statements:" || echo "ℹ️  Run: pnpm run test:ci (from project root)"
 echo ""
 
 echo "### FastAPI Tests"
@@ -107,7 +107,7 @@ echo ""
 echo "## 8. Dependency Health"
 echo ""
 echo "### Node.js Dependencies"
-npm audit 2>&1 | grep -E "vulnerabilities|packages|audited" || echo "ℹ️  Run: npm audit"
+pnpm audit 2>&1 | grep -E "vulnerabilities|packages|audited" || echo "ℹ️  Run: pnpm audit"
 echo ""
 
 echo "### Python Dependencies"

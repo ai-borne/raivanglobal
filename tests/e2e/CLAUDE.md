@@ -9,7 +9,7 @@ Playwright E2E test suite: golden-path user journeys for HNI, Enterprise, and Ad
 - **Three coverage areas**: HNI golden path, Enterprise golden path, Admin panel
 - **Auth helpers in `helpers/auth.ts`** — use these for all test sign-ins; never hardcode credentials
 - **E2E tests validate full user journeys** (start → questionnaire → payment → report); not unit behavior
-- **Run**: `npm run test:e2e` from project root (requires running services)
+- **Run**: `pnpm run test:e2e` from project root (requires running services)
 
 ## Test Files
 
@@ -23,17 +23,17 @@ Playwright E2E test suite: golden-path user journeys for HNI, Enterprise, and Ad
 
 ```bash
 # Start both services first (in separate terminals)
-npm run dev                # Next.js on port 3000
+pnpm run dev                # Next.js on port 3000
 cd ai-service && uvicorn main:app --reload --port 8000  # FastAPI on port 8000
 
 # In a third terminal, run E2E tests
-npm run test:e2e
+pnpm run test:e2e
 
 # Single test file
-npm run test:e2e -- hni-golden-path.spec.ts
+pnpm run test:e2e hni-golden-path.spec.ts
 
 # Debug mode (opens Playwright Inspector)
-npm run test:e2e -- --debug
+pnpm run test:e2e --debug
 ```
 
 ## Auth Helpers

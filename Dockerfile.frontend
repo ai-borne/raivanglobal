@@ -10,7 +10,7 @@ WORKDIR /app
 RUN apk upgrade --no-cache && apk add --no-cache openssl
 
 # Copy package files
-COPY package*.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
@@ -19,9 +19,12 @@ COPY prisma.config.ts ./
 # those commands, not baked into either image; runtime gets the real value.
 ARG BUILD_DATABASE_URL=postgresql://build:build@localhost:5432/build
 
+# pnpm at the version package.json pins (Node's corepack still asks to confirm
+# downloads, so install it directly).
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
+
 # Install dependencies (prisma:generate runs as postinstall)
-RUN DATABASE_URL="$BUILD_DATABASE_URL" npm ci && \
-    npm cache clean --force
+RUN DATABASE_URL="$BUILD_DATABASE_URL" pnpm install --frozen-lockfile
 
 # Copy source code (.dockerignore keeps .env*, .git, node_modules out)
 COPY . .
@@ -34,9 +37,8 @@ ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 # Build Next.js app, then drop devDependencies for the runtime copy.
 # The generated Prisma client (src/generated/prisma) and next.config.ts's
 # imports (src/config) stay in place, which `next start` needs.
-RUN DATABASE_URL="$BUILD_DATABASE_URL" npm run build && \
-    npm prune --omit=dev --ignore-scripts && \
-    npm cache clean --force
+RUN DATABASE_URL="$BUILD_DATABASE_URL" pnpm run build && \
+    pnpm prune --prod --ignore-scripts
 
 # Stage 2: Runtime
 FROM node:24-alpine
@@ -51,7 +53,7 @@ ARG OS_UPDATE_STAMP=none
 # packages. npm, npx, yarn and corepack are removed: the app starts with node
 # directly, and the copy of npm bundled in the base image carries its own
 # vulnerable dependencies (tar, minimatch, cross-spawn, ...) that scanners flag.
-# The builder stage above keeps npm for the one-off migrate service.
+# pnpm lives only in the builder stage.
 RUN apk upgrade --no-cache && apk add --no-cache dumb-init && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \

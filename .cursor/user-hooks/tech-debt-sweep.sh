@@ -38,7 +38,7 @@ echo -e "${BLUE}[1/5]${NC} Scanning for linting violations..."
 
 if [[ -f "$project_root/package.json" ]]; then
   if command -v npm &> /dev/null; then
-    linting_output=$(cd "$project_root" && npm run lint 2>&1 | tail -20)
+    linting_output=$(cd "$project_root" && pnpm run lint 2>&1 | tail -20)
     if [[ $? -ne 0 ]]; then
       linting_violations+=("$linting_output")
     fi
@@ -96,7 +96,7 @@ pytest_coverage=0
 test_failures=0
 
 if [[ -f "$project_root/package.json" ]] && command -v npm &> /dev/null; then
-  jest_output=$(cd "$project_root" && npm run test:ci 2>&1 | tail -30)
+  jest_output=$(cd "$project_root" && pnpm run test:ci 2>&1 | tail -30)
   jest_failures=$(echo "$jest_output" | grep -c "FAIL\|failed\|error" || true)
   jest_coverage=$(echo "$jest_output" | grep -oP 'Statements\s*:\s*\K[0-9.]+' || echo "0")
   
@@ -127,7 +127,7 @@ else
 fi
 
 # ============================================================================
-# 4. SECURITY ISSUES (npm audit + Bandit)
+# 4. SECURITY ISSUES (pnpm audit + Bandit)
 # ============================================================================
 
 echo -e "${BLUE}[4/5]${NC} Running security scans..."
@@ -136,10 +136,10 @@ npm_vulnerabilities=0
 bandit_issues=0
 
 if command -v npm &> /dev/null; then
-  npm_output=$(npm audit --production 2>&1)
+  npm_output=$(pnpm audit --prod 2>&1)
   npm_vulnerabilities=$(echo "$npm_output" | grep -oP '(?<=found )\d+' | head -1 || echo "0")
   if [[ $npm_vulnerabilities -gt 0 ]]; then
-    security_issues+=("npm audit: $npm_vulnerabilities vulnerabilities found")
+    security_issues+=("pnpm audit: $npm_vulnerabilities vulnerabilities found")
   fi
 fi
 
@@ -218,7 +218,7 @@ fi
 cat >> "$report_file" << EOF
 
 **Action Items**:
-- Run \`npm run lint\` and fix ESLint violations
+- Run \`pnpm run lint\` and fix ESLint violations
 - Run \`cd ai-service && ruff check .\` and fix Python linting issues
 - Update code formatter config if rules have changed
 
@@ -242,7 +242,7 @@ fi
 cat >> "$report_file" << EOF
 
 **Action Items**:
-- Run \`npm audit fix\` to patch JavaScript dependencies
+- Run \`pnpm audit --fix\` to patch JavaScript dependencies
 - Review Bandit report and address findings
 - Schedule security audit with team leads
 
@@ -327,7 +327,7 @@ cat >> "$report_file" << EOF
 
 **Critical (Resolve ASAP)**:
 1. Linting violations → 0 (run lint, fix all)
-2. Security issues → 0 (npm audit fix, review Bandit findings)
+2. Security issues → 0 (pnpm audit --fix, review Bandit findings)
 3. Test failures → 0 (debug and fix)
 
 **Medium**:

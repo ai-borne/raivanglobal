@@ -7,7 +7,7 @@
 # non-owner role (the role class the app uses once RLS is activated).
 # The dev/prod database is never touched. Requires `psql` + `createdb`.
 #
-# Usage: ./scripts/verify-rls.sh   (or: npm run db:verify-rls)
+# Usage: ./scripts/verify-rls.sh   (or: pnpm run db:verify-rls)
 
 set -euo pipefail
 

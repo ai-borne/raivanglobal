@@ -30,35 +30,38 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         env:
           DATABASE_URL: 'postgresql://localhost/dummy'
 
       - name: File-length guard (<300 lines)
-        run: npm run check:file-length
+        run: pnpm run check:file-length
         continue-on-error: false
 
       - name: ESLint
-        run: npm run lint
+        run: pnpm run lint
         continue-on-error: false
 
       - name: Prettier check
-        run: npx prettier --check "src/**/*.{ts,tsx,css}"
+        run: pnpm exec prettier --check "src/**/*.{ts,tsx,css}"
         continue-on-error: false
 
       - name: TypeScript type-check
-        run: npm run type-check
+        run: pnpm run type-check
         continue-on-error: false
 
       - name: Build verification
-        run: npm run build
+        run: pnpm run build
         env:
           DATABASE_URL: 'postgresql://localhost/dummy'
         continue-on-error: false
@@ -69,19 +72,22 @@ jobs:
     needs: frontend-quality
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         env:
           DATABASE_URL: 'postgresql://localhost/dummy'
 
       - name: Run Jest tests
-        run: npm test -- --coverage --passWithNoTests
+        run: pnpm test --coverage --passWithNoTests
         continue-on-error: false
 
       - name: Upload coverage to Codecov
@@ -98,20 +104,23 @@ jobs:
     needs: frontend-quality
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         env:
           DATABASE_URL: 'postgresql://localhost/dummy'
 
       # Fails on any high/critical advisory (production and dev dependencies).
-      - name: Audit dependencies (npm audit)
-        run: npm audit --audit-level=high
+      - name: Audit dependencies (pnpm audit)
+        run: pnpm audit --audit-level=high
 
   # ============================================================================
   # BACKEND (FastAPI) — Lint, Type-Check, Test
@@ -325,14 +334,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         env:
           DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/raivan_test'
 
@@ -345,7 +357,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
       - name: Run Prisma migrations
-        run: npx prisma migrate deploy
+        run: pnpm exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
@@ -355,13 +367,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
       - name: Verify schema
-        run: npx prisma db pull --print
+        run: pnpm exec prisma db pull --print
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
         continue-on-error: true
 
       - name: Verify RLS tenant isolation (live Postgres)
-        run: npm run db:verify-rls
+        run: pnpm run db:verify-rls
         env:
           PGHOST: localhost
           PGPORT: '5432'
@@ -394,11 +406,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: pnpm
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -406,7 +421,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install Node dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         env:
           DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/raivan_test'
 
@@ -416,7 +431,7 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Build Next.js
-        run: npm run build
+        run: pnpm run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
@@ -429,7 +444,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
       - name: Run migrations
-        run: npx prisma migrate deploy
+        run: pnpm exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
@@ -441,13 +456,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 
       - name: Start Next.js frontend
-        run: npm run dev &
+        run: pnpm run dev &
 
       - name: Wait for services
         run: sleep 10
 
       - name: Run integration tests
-        run: npm run test:e2e || true
+        run: pnpm run test:e2e || true
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/raivan_test
 

@@ -96,7 +96,7 @@ services:
     environment:
       MIGRATE_DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-raivan_global}?schema=public'
       DATABASE_URL: 'postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-raivan_global}?schema=public'
-    command: ['npx', 'prisma', 'migrate', 'deploy']
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
     depends_on:
       postgres:
         condition: service_healthy

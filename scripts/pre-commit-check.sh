@@ -8,7 +8,7 @@ echo ""
 
 # Next.js lint
 echo "├─ ESLint (TypeScript/JavaScript)..."
-npm run lint 2>&1 | tail -5 || {
+pnpm run lint 2>&1 | tail -5 || {
   echo "  ❌ ESLint failed"
   exit 2
 }
@@ -17,7 +17,7 @@ echo ""
 
 # Next.js type check
 echo "├─ Type check (tsc)..."
-npm run type-check 2>&1 | tail -3 || {
+pnpm run type-check 2>&1 | tail -3 || {
   echo "  ❌ Type check failed"
   exit 2
 }

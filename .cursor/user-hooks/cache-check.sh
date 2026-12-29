@@ -61,11 +61,11 @@ fi
 
 # Generate context if issues found
 if [[ ${#issues[@]} -gt 0 ]]; then
-  context="Cache Inspector: ${#issues[@]} cache(s) above threshold. Consider running: npm ci (to reset node_modules), rm -rf .next (to clean build), or find ai-service -type d -name __pycache__ -exec rm -rf {} + (to clean Python cache)."
+  context="Cache Inspector: ${#issues[@]} cache(s) above threshold. Consider running: pnpm install --frozen-lockfile (to reset node_modules), rm -rf .next (to clean build), or find ai-service -type d -name __pycache__ -exec rm -rf {} + (to clean Python cache)."
   echo ""
   echo -e "${YELLOW}Recommendations:${NC}"
-  echo "  • Run \`npm ci\` instead of \`npm install\` to avoid bloat"
-  echo "  • Clean .next: \`rm -rf .next && npm run build\`"
+  echo "  • Run \`pnpm install --frozen-lockfile\` to avoid bloat"
+  echo "  • Clean .next: \`rm -rf .next && pnpm run build\`"
   echo "  • Clean Python cache: \`find ai-service -type d -name __pycache__ -exec rm -rf {} +\`"
 else
   context="Cache Inspector: All cache sizes are healthy."

@@ -54,7 +54,7 @@ describe('Dockerfile.frontend', () => {
     expect(runtime).not.toMatch(/apk add[^\n]*\bopenssl\b/);
   });
 
-  it('builder stage keeps npm: the one-off migrate service runs `npx prisma`', () => {
+  it('builder stage keeps node_modules/.bin: the one-off migrate service runs Prisma', () => {
     expect(builder).not.toMatch(/rm -rf[^\n]*node_modules\/npm/);
   });
 });

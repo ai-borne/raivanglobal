@@ -1,0 +1,13 @@
+# pnpm settings. pnpm ignores "overrides" in package.json, so they live here.
+overrides:
+  # Security floors (MASTER.md S18, T11). Drop each when its parent ships it.
+  effect: ^3.22.1
+  mysql2: ^3.25.0
+  parse5: ^8.1.1
+
+# Install scripts are blocked unless listed here as true.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  # ESLint's import resolver: its binary arrives as an optional dependency.
+  unrs-resolver: false
