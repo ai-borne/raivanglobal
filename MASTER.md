@@ -100,6 +100,7 @@ Work **test-first (TDD)** wherever the fix is code: write a failing test that pr
 | T8  | `report_jobs` is not under row-level security (holds session id + status only)                                                             | Low sensitivity; revisit if columns are added                |
 | T9  | Single VPS, hourly backups, no point-in-time recovery                                                                                      | Up to 1 hour of data loss; managed Postgres later            |
 | T10 | `INDEX.md` is a May 2026 phase snapshot and out of date                                                                                    | Don't plan from it; delete or archive                        |
+| T11 | `mysql2` + `parse5` forced newer by `overrides` in `package.json` (2026-12-29)                                                             | Drop each when `prisma` / `jsdom` ship it; run `npm audit`   |
 
 ## Parked (deliberately postponed)
 
