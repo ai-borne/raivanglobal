@@ -16,7 +16,7 @@ const REAL_ENV = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgresql://u:p@db.internal:5432/raivan?sslmode=require',
   ADMIN_DATABASE_URL: 'postgresql://a:p@db.internal:5432/raivan?sslmode=require',
-  NEXTAUTH_URL: 'https://raivanglobal.com',
+  NEXTAUTH_URL: 'https://audit.raivanglobal.com',
   NEXTAUTH_SECRET: 'Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MGFiY2RlZg==',
   AI_SERVICE_URL: 'https://ai.internal:8000',
   INTERNAL_CALLBACK_SECRET: 'a-real-callback-secret-0123456789abcdef',

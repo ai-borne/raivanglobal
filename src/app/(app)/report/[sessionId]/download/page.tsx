@@ -8,12 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { ChecklistDownload } from './_components/ChecklistDownload';
 
 type DownloadState =
-  | 'loading'
-  | 'ready'
-  | 'downloading'
-  | 'error'
-  | 'payment_required'
-  | 'pending_approval';
+  'loading' | 'ready' | 'downloading' | 'error' | 'payment_required' | 'pending_approval';
 
 type ReportMode = 'executive' | 'technical' | 'complete';
 
