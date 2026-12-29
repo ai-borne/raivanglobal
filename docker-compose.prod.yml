@@ -111,8 +111,10 @@ services:
       - '443:443/udp'
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set in .env.docker}
+      RETIRED_DOMAIN: ${RETIRED_DOMAIN:?RETIRED_DOMAIN must be set in .env.docker}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/retired-domain:/srv/retired:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

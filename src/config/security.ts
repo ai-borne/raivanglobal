@@ -52,8 +52,11 @@ export const SECURITY_HEADERS = {
   'X-XSS-Protection': '0',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
 } as const;
+
+/** Body of the 403 for a browser write from another origin (same-origin.ts). */
+export const CROSS_ORIGIN_ERROR = 'Cross-origin request refused';
 
 export const RATE_LIMITS = {
   AI_ENDPOINT_WINDOW_MS: 1000,
@@ -92,4 +95,16 @@ export const SESSION_SECURITY = {
  */
 export const ADMIN_SESSION = {
   MAX_AGE_SECONDS: 8 * 60 * 60,
+} as const;
+
+/**
+ * S10a: /.well-known/security.txt (RFC 9116).
+ * EXPIRES must be renewed before it passes (RFC max: one year ahead); the test in
+ * src/__tests__/security-txt.test.ts fails once it is stale. Renewal date is tracked in MASTER.md.
+ * CONTACT_EMAIL is the verified support mailbox until a dedicated security@ alias exists.
+ */
+export const SECURITY_TXT = {
+  CONTACT_EMAIL: 'support@raivanglobal.com',
+  EXPIRES: '2027-06-01T00:00:00.000Z',
+  LANGUAGES: 'en',
 } as const;

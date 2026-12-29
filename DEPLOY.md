@@ -24,14 +24,15 @@ alias dc='docker compose --env-file .env.docker -f docker-compose.yml -f docker-
 4. In a **new** terminal, confirm `ssh deploy@<VPS_IP>` works before closing the root session.
    Root login and password login are now disabled.
 
-## 2. DNS (Cloudflare in front, registration stays at Hostinger)
+## 2. DNS (at Hostinger)
 
-1. Add `raivanglobal.com` to Cloudflare (free plan). Copy the two nameservers it gives you.
-2. Hostinger hPanel → Domains → raivanglobal.com → **Nameservers** → set Cloudflare's two.
-3. Cloudflare DNS: `A raivanglobal.com → <VPS_IP>` and `A www → <VPS_IP>`, **DNS only (grey cloud)**
-   for now, so Caddy can obtain its certificate.
-4. After the site works over HTTPS (step 5): switch both to **Proxied (orange cloud)** and set
-   SSL/TLS mode to **Full (strict)**.
+1. Hostinger hPanel → Domains → raivanglobal.com → DNS records: `A audit → <VPS_IP>`.
+2. Set it before starting Caddy (section 5), so it can obtain its certificate.
+
+`SITE_DOMAIN` is the app's address. `RETIRED_DOMAIN` is the old one (`raivanglobal.com`): while its
+`A` and `www` records still point here, Caddy redirects it temporarily to `SITE_DOMAIN` (see
+`deploy/Caddyfile`). The move itself: [docs/AUDIT_DOMAIN_MOVE.md](docs/AUDIT_DOMAIN_MOVE.md).
+After editing `deploy/Caddyfile`, run `dc up -d --force-recreate caddy`.
 
 ## 3. Code + secrets on the server
 
@@ -85,18 +86,30 @@ dc ps                       # all services "running"/"healthy"
 dc logs -f caddy            # watch for "certificate obtained successfully"
 ```
 
-Open https://raivanglobal.com.
+Open https://audit.raivanglobal.com.
 
 ## 6. Production settings in third-party consoles
 
-| Service         | Setting                                                                      |
-| --------------- | ---------------------------------------------------------------------------- |
-| Google OAuth    | Redirect URI `https://raivanglobal.com/api/auth/callback/google`             |
-| Microsoft Entra | Redirect URI `https://raivanglobal.com/api/auth/callback/microsoft-entra-id` |
-| Razorpay        | Live keys in `.env.docker`; webhook URL pointing at the production domain    |
-| Turnstile       | Add `raivanglobal.com` to the widget's hostnames                             |
+| Service         | Setting                                                                            |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Google OAuth    | Redirect URI `https://audit.raivanglobal.com/api/auth/callback/google`             |
+| Microsoft Entra | Redirect URI `https://audit.raivanglobal.com/api/auth/callback/microsoft-entra-id` |
+| Razorpay        | Live keys in `.env.docker`; webhook URL pointing at the production domain          |
+| Turnstile       | Add `audit.raivanglobal.com` to the widget's hostnames                             |
 
 Both provider ids match `src/lib/auth` (`google`, `microsoft-entra-id`).
+
+### Microsoft Entra ID: required optional claim (S17)
+
+Entra's `email` claim is not verified by Microsoft, so the app accepts an Entra sign-in only when the
+ID token carries `xms_edov` (the email's domain owner is verified). In the app registration:
+**Token configuration → Add optional claim → ID → `xms_edov` → Save** (accept the prompt to add the
+Graph permission). Without it **every Entra sign-in is refused**, by design. Entra can never sign in as
+`ADMIN_EMAIL`; the admin signs in with Google. Check, once Entra is on: a test user from another
+tenant can sign in, and an account whose email is not domain-verified is refused. The `xms_edov`
+value form (`true` or `1`) was taken from Microsoft's documentation, not yet seen in a real token
+(L3 live check). Google sign-in likewise needs `email_verified: true`; right after deploying S17,
+sign in as admin with Google to confirm nobody is locked out.
 
 ## 7. Backups (hourly, encrypted)
 
@@ -211,7 +224,7 @@ dc up -d --build
 Left empty, Sentry stays off. Only server errors are sent, with no request bodies, headers,
 user data or local variables (`src/lib/monitoring/sentry.ts`, `ai-service/monitoring.py`).
 
-Uptime monitors should poll `https://raivanglobal.com/api/health`: `200` means the web app,
+Uptime monitors should poll `https://audit.raivanglobal.com/api/health`: `200` means the web app,
 the database and the AI service all answered; `503` means one of them did not.
 
 ### One-time: job heartbeats (Better Stack)
@@ -229,6 +242,40 @@ a failure ping or a missing one. Create four heartbeats in Better Stack:
 Copy the four placeholder lines from `.env.docker.example` into `.env.docker`, then set each
 with `./deploy/set-env.sh <KEY>` and run `dc up -d` (FastAPI reads the job URLs at start;
 `backup.sh` reads its URL on every run).
+
+### One-time: service tokens (S8)
+
+The web app signs a short-lived token for every FastAPI call; FastAPI holds only the public key.
+
+`set-env.sh` only edits existing keys, so first append the three placeholder lines from
+`.env.docker.example` to `.env.docker` on the server (`SERVICE_TOKEN_PUBLIC_KEYS`, `SERVICE_TOKEN_KID`,
+`SERVICE_TOKEN_PRIVATE_KEY`; skip any already there). Run the generator on the Mac or server (Node 24).
+
+```bash
+node scripts/generate-service-token-key.mjs k1 ~/k1.private     # prints the PUBLIC entry only
+./deploy/set-env.sh SERVICE_TOKEN_PUBLIC_KEYS                   # paste: k1=<public base64>
+./deploy/set-env.sh SERVICE_TOKEN_KID                           # paste: k1
+./deploy/set-env.sh SERVICE_TOKEN_PRIVATE_KEY                   # paste the contents of ~/k1.private
+shred -u ~/k1.private 2>/dev/null || rm -P ~/k1.private         # then delete the file
+dc up -d
+```
+
+**Set all three before deploying the code that enforces tokens (S8 part 3)**: FastAPI refuses to start without `SERVICE_TOKEN_PUBLIC_KEYS` and the web app refuses to boot without the private key and `SERVICE_TOKEN_KID`. Check: FastAPI logs no `service token rejected` lines, a questionnaire start works, and Admin → health shows the AI service OK.
+To rotate: make `k2`, set `SERVICE_TOKEN_PUBLIC_KEYS` to `k1=…,k2=…`, restart FastAPI, then switch the web
+app's `SERVICE_TOKEN_KID` + private key to `k2`, restart, and drop `k1` from the public list.
+
+### One-time: report-ready callback secret (S8)
+
+FastAPI signs its "report finished" call to the web app with its own secret, not the service key.
+Add `INTERNAL_CALLBACK_SECRET=CHANGE_ME` to `.env.docker` if it is not there, then:
+
+```bash
+./deploy/set-env.sh INTERNAL_CALLBACK_SECRET     # paste the output of: openssl rand -hex 32
+dc up -d
+```
+
+The same value is used by both services (compose passes it to each). Set it **before** deploying the
+code that requires it. `AI_SERVICE_KEY` is no longer used in production and can be removed from `.env.docker`.
 
 ### Rotating ENCRYPTION_KEY (S5)
 
@@ -273,11 +320,11 @@ characters. Every ciphertext names the key that wrote it, so the old key keeps w
 
 ## Troubleshooting
 
-| Symptom                               | Check                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| Caddy can't get a certificate         | DNS must point at the VPS and be **grey cloud** until the first cert is issued |
-| `UntrustedHost` from NextAuth         | `AUTH_TRUST_HOST=true` is set in `docker-compose.prod.yml`                     |
-| Next.js exits at boot naming env vars | `validateServerEnv()` — fill the named values in `.env.docker`                 |
-| Postgres won't start: key permissions | Re-run `sudo chown 999:999 secrets/pg-tls/*` and `chmod 600 server.key`        |
-| Report PDF generation fails           | `dc logs fastapi` — Chromium is installed in the image (Playwright)            |
-| No "report ready" email               | `RESEND_API_KEY` set; sending domain verified in Resend; `dc logs fastapi`     |
+| Symptom                               | Check                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| Caddy can't get a certificate         | The DNS records must point at the VPS (Hostinger, section 2)               |
+| `UntrustedHost` from NextAuth         | `AUTH_TRUST_HOST=true` is set in `docker-compose.prod.yml`                 |
+| Next.js exits at boot naming env vars | `validateServerEnv()` — fill the named values in `.env.docker`             |
+| Postgres won't start: key permissions | Re-run `sudo chown 999:999 secrets/pg-tls/*` and `chmod 600 server.key`    |
+| Report PDF generation fails           | `dc logs fastapi` — Chromium is installed in the image (Playwright)        |
+| No "report ready" email               | `RESEND_API_KEY` set; sending domain verified in Resend; `dc logs fastapi` |

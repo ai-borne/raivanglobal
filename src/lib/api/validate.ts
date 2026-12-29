@@ -20,8 +20,7 @@ export function validateCuid(value: string): boolean {
 }
 
 export type ParseResult<T> =
-  | { success: true; data: T }
-  | { success: false; errors: ValidationError[] };
+  { success: true; data: T } | { success: false; errors: ValidationError[] };
 
 function zodToValidationErrors(zodError: ZodError): ValidationError[] {
   return zodError.issues.map((issue) => ({

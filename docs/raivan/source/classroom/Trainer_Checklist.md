@@ -1,5 +1,10 @@
 # Trainer checklist (assessors only; never share with trainees)
 
+## Who may join which class (D50)
+- Everyone starts at L1. Invite to L2 only after L1 is passed, and to L3 only after L2 is passed. No direct entry.
+- A level is passed when the Core exam and all six stage exams are passed, plus CS-01 at L2 and one specialist case at L3.
+- Never invite a trainee to two levels at once.
+
 ## A. Before the exam
 1. Trainee is in the class and added as **responder** on the quiz (Forms > Share).
 2. The lessons for that exam are posted and the trainee has had time to read them.
@@ -32,12 +37,14 @@ Core exam first (L1: C-01 to C-07; L2/L3: all 11). Then Stage 1 to 6 in order, e
 ## E. Class settings (set 6 Dec 2026, check after any new class)
 - Class code and invite link: **off** (trainees join only by your invitation).
 - Stream: **only teachers can post or comment** (so nobody can post exam questions).
+- Classwork on the stream: **Hide notifications** (all three classes, 14 Dec 2026), so trainees use Classwork only.
+- Classwork titles carry a serial number, lessons first and the exam last in each topic (all three classes, 14 Dec 2026, `Renumber.gs`). Order is set by hand; a newly added or moved item lands at the top of its topic.
 - Open a quiz only while a trainee sits it; close it straight after.
 - If a quiz link opens as the wrong Google account (several accounts in one Chrome), add `?authuser=0` or use a private window. Real trainees with one account are not affected.
 
 ## F. Case studies (topic "07 Case studies", published 6 Dec 2026)
-- L2 has CS-01. L3 has CS-01 and CS-02 to CS-05 (tell each L3 trainee which one to sit, by track).
+- L2 has CS-01. L3 has CS-02 to CS-05 (tell each L3 trainee which one to sit, by track).
 - Each is a 100-mark assignment (pass mark 70). The Trainee Pack (a Google Doc) is attached; the trainee writes the answer in one Google Doc and presses Turn in. CS-01 is 4 hours, CS-02 to CS-05 are 5 hours, open book.
 - Mark against the Assessor Pack (never attach or share it) and apply the cap on case-specific triggers. Enter the mark in the grade box and press Return.
 - CS-05 is a live tabletop: the assessor releases each inject at its exam time, so sit it with an assessor present.
-- The trainee catalogue (Google Sheet) is published in all three classes. It was refreshed on 6 Dec 2026 after the India wording pass. To refresh it again, copy the new tabs into that same Sheet (never replace the file, or the Classroom link breaks).
+- The trainee catalogue (Google Sheet) is published in all three classes. It was last refreshed on 15 Dec 2026 (4,250 tasks). To refresh it again, use `sync_payload.py` and `SyncUpdate.gs`, which edit that same Sheet (never replace the file, or the Classroom link breaks).

@@ -4,6 +4,7 @@
  */
 
 import { env } from '@/lib/env';
+import { serviceAuthHeaders, type ServiceRole } from '@/lib/service-token';
 
 const AI_SERVICE_URL = env.AI_SERVICE_URL;
 const AI_SERVICE_KEY = env.AI_SERVICE_KEY;
@@ -11,10 +12,10 @@ const AI_SERVICE_KEY = env.AI_SERVICE_KEY;
 if (!AI_SERVICE_URL) {
   console.warn('[ai-service] AI_SERVICE_URL not set — defaulting to localhost:8000');
 }
-if (!AI_SERVICE_KEY) {
+if (!AI_SERVICE_KEY && !env.SERVICE_TOKEN_PRIVATE_KEY) {
   console.error(
-    '[ai-service] AI_SERVICE_KEY not set — all FastAPI requests will be rejected (401). ' +
-      'Set AI_SERVICE_KEY in .env.local.',
+    '[ai-service] neither SERVICE_TOKEN_PRIVATE_KEY nor AI_SERVICE_KEY is set — all FastAPI ' +
+      'requests will be rejected (401). Set one in .env.local (see .env.example).',
   );
 }
 
@@ -27,6 +28,8 @@ interface FetchOptions {
   body?: unknown;
   headers?: Record<string, string>;
   userId?: string;
+  /** Defaults to 'user' when userId is set, else 'system'. Admin routes pass 'admin'. */
+  role?: ServiceRole;
   timeoutMs?: number;
 }
 
@@ -36,17 +39,15 @@ export async function aiServiceFetch<T>(path: string, options: FetchOptions = {}
     body,
     headers: extraHeaders,
     userId,
+    role,
     timeoutMs = AI_SERVICE_TIMEOUT_MS,
   } = options;
 
   const reqHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Service-Key': AI_SERVICE_KEY,
+    ...serviceAuthHeaders({ method, path, userId, role }),
     ...extraHeaders,
   };
-  if (userId) {
-    reqHeaders['X-User-Id'] = userId;
-  }
 
   const controller = new AbortController();
   const timerId = setTimeout(() => controller.abort(), timeoutMs);

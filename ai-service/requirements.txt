@@ -1,12 +1,12 @@
 # Core
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
-pydantic>=2.10.0
+pydantic>=2.14.4
 pydantic-settings>=2.6.0
 
 # Database
 asyncpg>=0.30.0
-pgvector>=0.3.0
+pgvector>=0.5.1
 sqlalchemy[asyncio]>=2.0.0
 
 # AI / Embeddings
@@ -28,10 +28,11 @@ feedparser>=6.0.0
 defusedxml>=0.0.2
 
 # Scheduling
-apscheduler>=3.10.0
+apscheduler>=3.11.3
 
 # Security
 cryptography>=44.0.0
+PyJWT>=2.9.0  # S8 service tokens (EdDSA verify; the `crypto` extra is covered by cryptography above)
 python-multipart>=0.0.18
 
 # Testing

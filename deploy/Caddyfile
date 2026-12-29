@@ -1,10 +1,6 @@
 # Caddy — public HTTPS entry point. Only Next.js is exposed; FastAPI stays
-# internal (Next.js calls it over the Docker network with X-Service-Key).
+# internal (Next.js calls it over the Docker network with a signed token).
 # Security headers (CSP, HSTS, etc.) are set by Next.js (src/config/security.ts).
-
-www.{$SITE_DOMAIN} {
-	redir https://{$SITE_DOMAIN}{uri} permanent
-}
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
@@ -13,4 +9,33 @@ www.{$SITE_DOMAIN} {
 	header -Server
 
 	reverse_proxy nextjs:3000
+}
+
+# TEMPORARY: the app's old domain, which a different site will take over.
+# Remove this block (and RETIRED_DOMAIN) once its DNS no longer points here.
+# Redirects must stay temporary (307): browsers remember permanent ones.
+{$RETIRED_DOMAIN}, www.{$RETIRED_DOMAIN} {
+	header -Server
+	# Keeps what returning browsers already enforce (same value as the app's).
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
+
+	# Update check for the old service worker: browsers ignore a redirect here, so
+	# serve the kill switch instead.
+	handle /sw.js {
+		root * /srv/retired
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	# Payment providers do not follow redirects: deliver webhooks directly.
+	handle /api/webhooks/* {
+		reverse_proxy nextjs:3000
+	}
+
+	handle {
+		# Deletes the old service worker and caches on the first redirected visit
+		# (browsers do not check /sw.js when a visit redirects elsewhere).
+		header Clear-Site-Data `"storage"`
+		redir https://{$SITE_DOMAIN}{uri} 307
+	}
 }

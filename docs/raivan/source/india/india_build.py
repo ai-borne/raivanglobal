@@ -15,6 +15,7 @@ from core_method import CORE  # noqa: E402
 from case_studies import CASES  # noqa: E402
 from question_bank import Q  # noqa: E402
 from exam_papers import build_papers, review_md, sheet_rows  # noqa: E402
+from catalogue_update import DUPLICATE, MOVE2, NEW  # noqa: E402
 from india_overrides import ADD, IT_TAG, LEGAL, MOVE, O, RAIVAN_ADD, REMOVE, SUB_RENAME  # noqa: E402
 
 NAMES = {"GOV": "Engagement, legal & compliance", "RISK": "Threat & risk assessment",
@@ -29,6 +30,8 @@ TIER = {"GOV": "1 Assess", "RISK": "1 Assess", "PERS": "2 Anticipate", "INFO": "
         "SITE": "3 Plan", "BLDG": "3 Plan", "ACC": "3 Plan", "TECH": "3 Plan", "CRIS": "4 Prepare",
         "GRD": "5 Train", "TRN": "5 Train", "TEST": "6 Assure", "INV": "6 Assure", "METR": "6 Assure", "MGMT": "6 Assure"}
 ORDER = list(NAMES)
+# Shown to trainees: a check to make on each job, not a review the course is waiting for. base_catalogue.xlsx has the old label.
+LEGAL_FLAG, OLD_LEGAL_FLAG = "Legal: check before acting", "India legal review"
 
 old = load_workbook(S / "india" / "base_catalogue.xlsx", read_only=True)
 base = [r for r in old["Catalogue"].iter_rows(min_row=2, values_only=True)]
@@ -41,11 +44,12 @@ for f in (S / "short").glob("s*_output.txt"):
             i, t = line.split("|", 1)
             labels[int(i)] = t.strip().rstrip(".")
 
+base_subs = {(r[2], SUB_RENAME.get((r[2], r[4]), r[4])) for r in base} | set(MOVE.values())
 rows, removed = [], []
 for r in base:
     i, tier, code, cat, sub, task, refs, it, flags = r[:9]
     sub = SUB_RENAME.get((code, sub), sub)
-    code, sub = MOVE.get(i, (code, sub))
+    code, sub = MOVE2.get(i) or MOVE.get(i, (code, sub))
     if i in REMOVE:
         removed.append([i, code, sub, task, refs, REMOVE[i]])
         continue
@@ -53,14 +57,14 @@ for r in base:
     label = labels[i]
     if i in O:
         task, label, note = O[i]
-    fl = [f for f in (flags or "").split("; ") if f and not f.startswith("US law")]
+    fl = [LEGAL_FLAG if f == OLD_LEGAL_FLAG else f for f in (flags or "").split("; ") if f and not f.startswith("US law")]
     if i in IT_TAG:
         it = "IT/cyber" if IT_TAG[i] else ""
-    if i in LEGAL and "India legal review" not in fl:
-        fl.append("India legal review")
+    if i in LEGAL and LEGAL_FLAG not in fl:
+        fl.append(LEGAL_FLAG)
     rows.append({"id": i, "code": code, "sub": sub, "task": task, "label": label, "source": refs,
                  "india": note, "it": it or "", "flags": "; ".join(fl),
-                 "tag": "Legal" if "India legal review" in fl else ""})
+                 "tag": "Legal" if LEGAL_FLAG in fl else ""})
 nid = max(r[0] for r in base)
 for code, sub, task, label, basis in ADD:
     nid += 1
@@ -71,10 +75,23 @@ for code, sub, task, label, legal in RAIVAN_ADD:
     nid += 1
     rows.append({"id": nid, "code": code, "sub": sub, "task": task, "label": label,
                  "source": "RAIVAN addition: red-team practice", "india": "", "it": "",
-                 "flags": "India legal review" if legal else "", "tag": "Legal" if legal else ""})
+                 "flags": LEGAL_FLAG if legal else "", "tag": "Legal" if legal else ""})
+
+for code, sub, task, label, legal, cyber in NEW:
+    nid += 1
+    rows.append({"id": nid, "code": code, "sub": sub, "task": task, "label": label,
+                 "source": "RAIVAN addition: lesson review", "india": "", "it": "IT/cyber" if cyber else "",
+                 "flags": LEGAL_FLAG if legal else "", "tag": "Legal" if legal else ""})
+
+by_id = {r["id"]: r for r in rows}
+assert set(MOVE2) | set(DUPLICATE) | set(DUPLICATE.values()) <= set(by_id)
+for i, kept in DUPLICATE.items():
+    dropped.append(["Duplicate", f'{i} ({by_id[i]["code"]}): {by_id[i]["task"]}. Same check as {kept} ({by_id[kept]["code"]}), which stays'])
+rows = [r for r in rows if r["id"] not in DUPLICATE]
 
 known = {(r["code"], r["sub"]) for r in rows if r["india"] != "India addition"}
-bad = [(c, s) for c, s, *_ in ADD if (c, s) not in known] + [(c, s) for c, s, *_ in RAIVAN_ADD if (c, s) not in known]
+bad = [(c, s) for c, s, *_ in ADD if (c, s) not in known] + [(c, s) for c, s, *_ in RAIVAN_ADD if (c, s) not in known] + [
+    (c, s) for c, s in [n[:2] for n in NEW] + list(MOVE2.values()) if (c, s) not in base_subs]
 assert not bad, f"unknown sub-categories for additions: {bad}"
 for r in rows:
     assert 2 <= len(r["label"].split()) <= 6, (r["id"], r["label"])
@@ -107,6 +124,8 @@ for f in sorted((S / "columns").glob("*.csv")):
     with open(f, newline="") as fh:
         for c in csv.DictReader(fh):
             COLS[int(c["task_id"])] = [c["level"], c["task_type"], c["lesson_id"], c["quiz_weight"]]
+bad = [r["id"] for r in rows if COLS.get(r["id"], [None] * 3)[2] != r["code"]]
+assert not bad and len(COLS) == len(rows), f"columns/*.csv out of step with the catalogue: {bad[:10]}"
 sheet(wb.active, ["#", "RAIVAN stage", "Code", "Category", "Sub-category", "Task", "Short label", "Source (manual + line)",
                   "India adaptation", "IT/cyber", "Flags", "Level", "Task type", "Lesson ID", "Quiz weight"],
       [[r["id"], TIER[r["code"]], r["code"], NAMES[r["code"]], r["sub"], r["task"], r["label"], r["source"], r["india"],
@@ -136,13 +155,6 @@ wb.save(S / "RAIVAN_Audit_Task_Catalogue.xlsx")
 # Trainee copy (D29): the same workbook without the assessor-only sheets.
 for name in ["Case studies", "Question bank", "Exam papers"]:
     del wb[name]
-# D41 marker is for counsel and the master copy only; trainees see a neutral wording.
-for _ws, _col in ((wb["Catalogue"], 8), (wb["India changes"], 2)):
-    for _row in _ws.iter_rows(min_row=2, min_col=_col + 1, max_col=_col + 1):
-        for _c in _row:
-            if isinstance(_c.value, str) and "D41 India wording (pending counsel)" in _c.value:
-                _c.value = _c.value.replace("; D41 India wording (pending counsel)", "").replace(
-                    "D41 India wording (pending counsel)", "India wording aligned to Indian law")
 wb.save(S / "RAIVAN_Audit_Task_Catalogue_Trainee.xlsx")
 
 # ---- question bank review file (assessors only, D29)
@@ -174,4 +186,4 @@ page = (S / "flowchart_template.html").read_text().replace("__DATA__", json.dump
 page = page.replace("__TASKS__", json.dumps(tasks, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
 (S / "raivan-framework.html").write_text(page)
 
-print(f"tasks={len(rows)} adapted={len(O)} legal={sum(r['tag']=='Legal' for r in rows)} added={len(ADD)} removed={len(removed)} core={len(CORE)}")
+print(f"tasks={len(rows)} adapted={len(O)} legal={sum(r['tag']=='Legal' for r in rows)} added={len(ADD)} new={len(NEW)} moved={len(MOVE2)} duplicates={len(DUPLICATE)} removed={len(removed)} core={len(CORE)}")
