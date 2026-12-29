@@ -1,7 +1,8 @@
 import NextAuth from 'next-auth';
 import { authConfig } from '@/lib/auth/config';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { RATE_LIMITS } from '@/config/security';
+import { CROSS_ORIGIN_ERROR, RATE_LIMITS } from '@/config/security';
+import { isForeignOriginWrite } from '@/lib/security/same-origin';
 import { USER_ROLE } from '@/config/strings';
 import { nextWithCsp } from '@/lib/security/csp';
 import { NextResponse } from 'next/server';
@@ -41,6 +42,13 @@ export default auth(async (req) => {
 
   // Rate-limit API routes before auth checks.
   if (pathname.startsWith('/api/')) {
+    if (isForeignOriginWrite(req.method, req.headers)) {
+      return NextResponse.json(
+        { error: CROSS_ORIGIN_ERROR },
+        { status: 403, headers: { 'X-Request-ID': requestId } },
+      );
+    }
+
     // Defense-in-depth: block non-admin users from /api/admin/* at middleware layer
     if (pathname.startsWith('/api/admin')) {
       const session = req.auth;

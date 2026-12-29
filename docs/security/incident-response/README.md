@@ -72,7 +72,7 @@ Contact details live in the password manager, never in this repo (Rule 14).
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Sentry (`securemax-web`, `securemax-ai`)                                                | Server errors, no request bodies                                   |
 | Better Stack heartbeats                                                                 | Missed backup, scraper, newsletter or briefing job                 |
-| `https://raivanglobal.com/api/health`                                                   | 200 = web, database and AI service all answered; 503 = one did not |
+| `https://audit.raivanglobal.com/api/health`                                             | 200 = web, database and AI service all answered; 503 = one did not |
 | Admin → Audit log                                                                       | Every admin action, with who and when                              |
 | `session_events` table                                                                  | Immutable record of every answer and event, per session            |
 | `dc logs caddy`                                                                         | Request lines: paths, status codes, source IPs                     |
