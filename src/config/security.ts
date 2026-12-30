@@ -67,6 +67,12 @@ export const RATE_LIMITS = {
   AUTH_MAX_REQUESTS: 10,
   ADMIN_WINDOW_MS: 1_000,
   ADMIN_MAX_REQUESTS: 10,
+  // Website enquiry form: per visitor, then all visitors together. The second one
+  // protects the Resend allowance that "report ready" emails also use.
+  ENQUIRY_WINDOW_MS: 10 * 60_000,
+  ENQUIRY_MAX_REQUESTS: 5,
+  ENQUIRY_ALL_WINDOW_MS: 24 * 60 * 60_000,
+  ENQUIRY_ALL_MAX_REQUESTS: 50,
 } as const;
 
 export const ENCRYPTION = {

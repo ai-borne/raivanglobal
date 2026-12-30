@@ -29,9 +29,10 @@ alias dc='docker compose --env-file .env.docker -f docker-compose.yml -f docker-
 1. Hostinger hPanel → Domains → raivanglobal.com → DNS records: `A audit → <VPS_IP>`.
 2. Set it before starting Caddy (section 5), so it can obtain its certificate.
 
-`SITE_DOMAIN` is the app's address. `RETIRED_DOMAIN` is the old one (`raivanglobal.com`): while its
-`A` and `www` records still point here, Caddy redirects it temporarily to `SITE_DOMAIN` (see
-`deploy/Caddyfile`). The move itself: [docs/AUDIT_DOMAIN_MOVE.md](docs/AUDIT_DOMAIN_MOVE.md).
+`SITE_DOMAIN` is the app's address. `WEBSITE_DOMAIN` (`raivanglobal.com`) is the public website:
+`WEBSITE_MODE=live` shows it, `WEBSITE_MODE=redirect` sends its visitors to `SITE_DOMAIN`. Going
+live, automatic updates and going back: [docs/WEBSITE_GO_LIVE.md](docs/WEBSITE_GO_LIVE.md). How the
+app moved off that domain: [docs/AUDIT_DOMAIN_MOVE.md](docs/AUDIT_DOMAIN_MOVE.md).
 After editing `deploy/Caddyfile`, run `dc up -d --force-recreate caddy`.
 
 ## 3. Code + secrets on the server

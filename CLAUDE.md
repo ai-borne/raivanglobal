@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Raivan Global (audit.raivanglobal.com; raivanglobal.com is a separate website, repo `ai-borne/raivanglobal-website`) — a physical security audit SaaS for HNIs and enterprises.
+Raivan Global (audit.raivanglobal.com; raivanglobal.com is the public website, see "Public Website") — a physical security audit SaaS for HNIs and enterprises.
 Users complete an AI-driven, flowchart-based questionnaire grounded in "CPP Seven Precis" (7 proprietary security PDFs), then receive a PDF audit report that surfaces loopholes and funnels them toward a physical on-site audit.
 Admins run a web scraper that enriches the knowledge base and auto-posts to LinkedIn.
 
@@ -84,6 +84,10 @@ User → Next.js (port 3000)
 ```
 
 All Next.js → FastAPI calls go through `src/lib/ai-service.ts` (`aiServiceFetch`) or `serviceAuthHeaders` (`src/lib/service-token.ts`), which sign a 30-second Ed25519 token (user id, role, method, path, one-time id) with `SERVICE_TOKEN_PRIVATE_KEY`. FastAPI (`ServiceAuthMiddleware` + `service_token.py`) holds only the public keys (`SERVICE_TOKEN_PUBLIC_KEYS`), so it can verify but never mint a token. The token's signed `sub` becomes the only user id the routes see, and its role limits the routes it can reach (`user`: questionnaire/report/assistant; `admin`: admin, scraper, linkedin, newsletter, admin-regenerate, minted only after `verifyAdmin()`; `system`: scraper health). The shared `X-Service-Key` is accepted only with `ALLOW_INSECURE_LOCAL=true` (local development). Browser writes to `/api` from any other origin get 403 (`src/lib/security/same-origin.ts`), because the site on the parent domain is "same-site" and `SameSite=Lax` does not stop it. The one reverse call, FastAPI → Next.js `report-notify`, is signed with its own HMAC secret (`INTERNAL_CALLBACK_SECRET`, `src/lib/internal-callback.ts`, 60 s window) and can only trigger the report-ready email. The replay cache is per process, so FastAPI refuses to start with `WEB_CONCURRENCY` > 1; move it to a shared store before adding workers. Key setup and rotation: `DEPLOY.md`, "service tokens (S8)".
+
+### Public Website (raivanglobal.com)
+
+Static files from the public repo `ai-borne/raivanglobal-website`, which a colleague pushes to without review: treat its content as untrusted. `deploy/website_sync.py` (cron on the VPS) downloads, checks and swaps in the built files and never runs them. `deploy/Caddyfile` serves them, sets the CSP, and lets that domain reach exactly one app route, `POST /api/enquiry` (`src/lib/enquiry/`, emails `ENQUIRY_TO`, stores nothing). A new top-level page folder in `src/app` must be added to `@old-links` there. Runbook: `docs/WEBSITE_GO_LIVE.md`. The Caddyfile tests need `CADDY_BIN`.
 
 ### Questionnaire Engine (Core)
 

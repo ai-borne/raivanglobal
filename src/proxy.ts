@@ -4,19 +4,11 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { CROSS_ORIGIN_ERROR, RATE_LIMITS } from '@/config/security';
 import { isForeignOriginWrite } from '@/lib/security/same-origin';
 import { USER_ROLE } from '@/config/strings';
+import { getClientIp } from '@/lib/security/client-ip';
 import { nextWithCsp } from '@/lib/security/csp';
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
 
 const { auth } = NextAuth(authConfig);
-
-function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown'
-  );
-}
 
 const PROTECTED_PAGE_PREFIXES = [
   '/questionnaire',
@@ -35,7 +27,7 @@ function isProtectedPage(pathname: string): boolean {
 export default auth(async (req) => {
   const { nextUrl } = req;
   const { pathname } = nextUrl;
-  const ip = getClientIp(req);
+  const ip = getClientIp(req.headers);
 
   // Generate or forward X-Request-ID for tracing
   const requestId = req.headers.get('x-request-id') || crypto.randomUUID();

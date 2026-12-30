@@ -1,7 +1,8 @@
 # Production override — run with:
 #   docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.prod.yml up -d
 #
-# - Only Caddy publishes ports (80/443). Postgres, Next.js and FastAPI are
+# - Only Caddy publishes ports (80/443, and a website preview that only the
+#   server itself can open: 127.0.0.1:8081). Postgres, Next.js and FastAPI are
 #   reachable only on the internal Docker network. (Docker bypasses UFW, so
 #   published ports would be internet-facing regardless of the firewall.)
 # - Postgres serves TLS; every client connects with sslmode=require.
@@ -109,12 +110,16 @@ services:
       - '80:80'
       - '443:443'
       - '443:443/udp'
+      - '127.0.0.1:8081:8081'
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set in .env.docker}
-      RETIRED_DOMAIN: ${RETIRED_DOMAIN:?RETIRED_DOMAIN must be set in .env.docker}
+      WEBSITE_DOMAIN: ${WEBSITE_DOMAIN:?WEBSITE_DOMAIN must be set in .env.docker}
+      WEBSITE_MODE: ${WEBSITE_MODE:-redirect}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/retired-domain:/srv/retired:ro
+      # Filled by deploy/website_sync.py; outside ~/app, so ships never touch it.
+      - ../website:/srv/website:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
