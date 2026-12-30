@@ -165,20 +165,8 @@ terms links at the audit address.
 
 When everything has passed for a few days: `rm ~/app/.env.docker.pre-move` on the server.
 
-## Later: when your colleague's site takes over raivanglobal.com
+## Later: the public website on raivanglobal.com
 
-Do this only after step 9 is done and the checks passed.
-
-1. **Keep control of DNS.** Do not share your Hostinger login. Make the change yourself: only the
-   records for `@` and `www`. **Never change the nameservers**, and leave `audit`, the email records
-   (MX, SPF, DKIM, DMARC) and the Resend records alone, or email and the audit site break.
-2. **Ask your colleague to serve [`deploy/retired-domain/sw.js`](../deploy/retired-domain/sw.js)
-   at `https://raivanglobal.com/sw.js`** for at least six months. It removes the old app from
-   browsers that did not visit while the redirect was on. Without it they may see old files.
-3. Their site must use HTTPS, on every `raivanglobal.com` subdomain: returning browsers have been
-   told to insist on it for two years. Also look up `raivanglobal.com` on hstspreload.org.
-4. Old links such as `raivanglobal.com/report/…` stop redirecting unless their site redirects them.
-   The RAIVAN curriculum guide says courses are reached at raivanglobal.com; update it if needed.
-5. Then ask Claude for a small change that removes the `RETIRED_DOMAIN` block from
-   `deploy/Caddyfile`, the compose file and `.env.docker`, and remove the old Google, Turnstile and
-   Razorpay entries.
+Replaced on 2026-12-30: the website runs on our own server, so no DNS change is needed. Follow
+[WEBSITE_GO_LIVE.md](WEBSITE_GO_LIVE.md). Still true: never change the nameservers, and leave the
+`audit`, email (MX, SPF, DKIM, DMARC) and Resend records alone.

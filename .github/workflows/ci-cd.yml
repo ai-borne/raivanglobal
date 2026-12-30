@@ -86,6 +86,15 @@ jobs:
         env:
           DATABASE_URL: 'postgresql://localhost/dummy'
 
+      # The Caddyfile tests run a real Caddy; without CADDY_BIN they are skipped.
+      - name: Install Caddy (for the Caddyfile tests)
+        run: |
+          VERSION=2.11.9
+          curl -sSfL -o "$RUNNER_TEMP/caddy.tar.gz" "https://github.com/caddyserver/caddy/releases/download/v${VERSION}/caddy_${VERSION}_linux_amd64.tar.gz"
+          echo "0e85544340290a16ce4bfb76fe7d65e9de1bf3a6e67f5ccfff30b30d27ea4c73e078077b7bf3e58ae60b6b12e44327705287059c775bca5782e8ee85ea7edd75  $RUNNER_TEMP/caddy.tar.gz" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/caddy.tar.gz" -C "$RUNNER_TEMP" caddy
+          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+
       - name: Run Jest tests
         run: pnpm test --coverage --passWithNoTests
         continue-on-error: false

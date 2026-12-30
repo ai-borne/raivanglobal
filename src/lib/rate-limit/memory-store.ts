@@ -3,11 +3,11 @@
  * For multi-instance production use the Redis store instead.
  */
 
-import { RATE_LIMITS } from '@/config/security';
 import type { RateLimitResult, RateLimitStore } from './types';
 
 interface RateLimitEntry {
   timestamps: number[];
+  windowMs: number;
 }
 
 const CLEANUP_INTERVAL_MS = 60_000;
@@ -21,9 +21,8 @@ export class MemoryRateLimitStore implements RateLimitStore {
     if (now - this.lastCleanup < CLEANUP_INTERVAL_MS) return;
     this.lastCleanup = now;
 
-    const cutoff = now - RATE_LIMITS.GLOBAL_WINDOW_MS;
     for (const [key, entry] of this.store.entries()) {
-      entry.timestamps = entry.timestamps.filter((t) => t > cutoff);
+      entry.timestamps = entry.timestamps.filter((t) => t > now - entry.windowMs);
       if (entry.timestamps.length === 0) this.store.delete(key);
     }
   }
@@ -35,7 +34,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
 
     let entry = this.store.get(identifier);
     if (!entry) {
-      entry = { timestamps: [] };
+      entry = { timestamps: [], windowMs };
       this.store.set(identifier, entry);
     }
 

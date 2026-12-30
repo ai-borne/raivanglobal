@@ -78,3 +78,17 @@ function runContract(name: string, makeStore: () => RateLimitStore) {
 
 runContract('memory', () => new MemoryRateLimitStore());
 runContract('redis(fake)', () => new RedisRateLimitStore(makeFakeRedis()));
+
+describe('MemoryRateLimitStore clean-up', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('still remembers requests for windows longer than a minute', async () => {
+    jest.useFakeTimers({ now: 0 });
+    const store = new MemoryRateLimitStore();
+    const tenMinutes = 600_000;
+    await store.check('long', tenMinutes, 1);
+    jest.setSystemTime(300_000);
+    await store.check('someone-else', 1000, 1); // triggers the clean-up
+    expect((await store.check('long', tenMinutes, 1)).allowed).toBe(false);
+  });
+});

@@ -15,6 +15,9 @@ const run = process.env.RUN_BROWSER_TESTS ? describe : describe.skip;
 
 // The exact header deploy/Caddyfile puts on the redirect.
 const CLEAR_SITE_DATA = read('deploy/Caddyfile').match(/Clear-Site-Data `([^`]+)`/)?.[1] ?? '';
+// ... and on the website that took the domain over. Its `worker-src 'none'` must
+// not stop browsers from updating the old worker to the kill switch.
+const WEBSITE_CSP = read('deploy/Caddyfile').match(/Content-Security-Policy "([^"]+)"/)?.[1] ?? '';
 
 type Phase = 'old' | 'redirecting' | 'newSite';
 
@@ -60,6 +63,7 @@ run('old service worker retirement (browser)', () => {
         const location = `${audit.url}${req.url}`;
         res.writeHead(307, { location, 'clear-site-data': CLEAR_SITE_DATA }).end();
       } else {
+        if (phase === 'newSite') res.setHeader('content-security-policy', WEBSITE_CSP);
         html(res, phase);
       }
     });

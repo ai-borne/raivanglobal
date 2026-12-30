@@ -125,6 +125,10 @@ export const env = {
   get ADMIN_EMAIL(): string {
     return read('ADMIN_EMAIL');
   },
+  /** Inbox(es) for the raivanglobal.com enquiry form, comma separated. */
+  get ENQUIRY_TO(): string {
+    return read('ENQUIRY_TO');
+  },
   get RAZORPAY_KEY_ID(): string {
     return read('RAZORPAY_KEY_ID');
   },

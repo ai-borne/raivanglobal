@@ -8,9 +8,11 @@ import { logger } from '@/lib/logger';
 import { getSecret } from '@/lib/secrets';
 
 interface SendEmailParams {
-  to: string;
+  to: string | string[];
   subject: string;
   body: string;
+  replyTo?: string;
+  timeoutMs?: number;
 }
 
 interface SendEmailResult {
@@ -21,12 +23,16 @@ interface SendEmailResult {
 
 type ResendLike = {
   emails: {
-    send: (payload: {
-      from: string;
-      to: string[];
-      subject: string;
-      text: string;
-    }) => Promise<{ data: { id: string } | null; error: unknown }>;
+    send: (
+      payload: {
+        from: string;
+        to: string[];
+        subject: string;
+        text: string;
+        replyTo?: string;
+      },
+      options?: { signal: AbortSignal },
+    ) => Promise<{ data: { id: string } | null; error: unknown }>;
   };
 };
 
@@ -54,12 +60,16 @@ export async function sendLeadEmail(params: SendEmailParams): Promise<SendEmailR
   }
 
   try {
-    const { data, error } = await client.emails.send({
-      from: `${APP.NAME} <${APP.SENDER_EMAIL}>`,
-      to: [params.to],
-      subject: params.subject,
-      text: params.body,
-    });
+    const { data, error } = await client.emails.send(
+      {
+        from: `${APP.NAME} <${APP.SENDER_EMAIL}>`,
+        to: [params.to].flat(),
+        subject: params.subject,
+        text: params.body,
+        ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+      },
+      params.timeoutMs ? { signal: AbortSignal.timeout(params.timeoutMs) } : undefined,
+    );
 
     if (error) {
       logger.error('Resend error', 'admin-email', { detail: String(error) });

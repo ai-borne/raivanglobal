@@ -1,6 +1,133 @@
 # Caddy — public HTTPS entry point. Only Next.js is exposed; FastAPI stays
 # internal (Next.js calls it over the Docker network with a signed token).
-# Security headers (CSP, HSTS, etc.) are set by Next.js (src/config/security.ts).
+#
+#   SITE_DOMAIN     the audit app. Its security headers are set by Next.js
+#                   (src/config/security.ts).
+#   WEBSITE_DOMAIN  the public website: static files from the public repo
+#                   ai-borne/raivanglobal-website, fetched by deploy/website_sync.py.
+#                   That repo is not reviewed by us, so its rules are set here.
+#   WEBSITE_MODE    `redirect`: WEBSITE_DOMAIN sends everyone to the audit app.
+#                   `live`:     WEBSITE_DOMAIN shows the website.
+#
+# Runbook: docs/WEBSITE_GO_LIVE.md. Redirects must stay temporary (307):
+# browsers remember permanent ones, and we could not take them back.
+
+# ── Shared pieces ─────────────────────────────────────────────────────────────
+
+# On WEBSITE_DOMAIN and its www, in both modes.
+(old-app-domain) {
+	header -Server
+	# Keeps what returning browsers already enforce (same value as the app's).
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
+
+	# The app used to live here. Browsers ignore a redirect when they update its
+	# old service worker, so always serve the kill switch, whatever the website has.
+	handle /sw.js {
+		root * /srv/retired
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	# Payment providers do not follow redirects: deliver webhooks directly.
+	# Remove once Razorpay is confirmed to use SITE_DOMAIN (MASTER.md N29).
+	@webhook {
+		method POST
+		path /api/webhooks/razorpay
+	}
+	handle @webhook {
+		rewrite * /api/webhooks/razorpay?
+		reverse_proxy nextjs:3000
+	}
+}
+
+(to-audit) {
+	# Deletes the old service worker and caches on the first redirected visit
+	# (browsers do not check /sw.js when a visit redirects elsewhere).
+	header Clear-Site-Data `"storage"`
+	redir https://{$SITE_DOMAIN}{uri} 307
+}
+
+(website) {
+	encode zstd gzip
+
+	# The one audit app route the website may use. The rewrite pins the address
+	# (`/api/x/..%2fenquiry` would match too), and no cookie passes either way.
+	@enquiry {
+		method POST
+		path /api/enquiry
+	}
+	handle @enquiry {
+		rewrite * /api/enquiry?
+		reverse_proxy nextjs:3000 {
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Set-Cookie
+		}
+	}
+
+	# Links from when the app lived here: every page folder in src/app. The website
+	# can never put a page of its own (such as a fake sign-in) at these addresses.
+	@old-links path /admin /admin/* /auth /auth/* /checklist /checklist/* /dashboard /dashboard/* /enterprise /enterprise/* /intelligence /intelligence/* /onboarding /onboarding/* /payment /payment/* /privacy /privacy/* /questionnaire /questionnaire/* /report /report/* /terms /terms/* /.well-known/security.txt
+	handle @old-links {
+		import to-audit
+	}
+
+	handle {
+		root * /srv/website/current
+		header {
+			# Only files of this site may load or run. Inline style attributes are
+			# needed by the pre-rendered page. No service workers: one would outlive
+			# an undo.
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+			# Same values as SECURITY_HEADERS (src/config/security.ts); tested.
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			X-XSS-Protection "0"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		}
+		# Vite puts a content hash in these names, so they never change. Everything
+		# else, missing files included, is checked again on each visit.
+		@hashed {
+			path /assets/*
+			file
+		}
+		@other not {
+			path /assets/*
+			file
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @other Cache-Control "no-cache"
+		file_server
+	}
+
+	handle_errors {
+		header -Server
+		respond "{err.status_code} {err.status_text}"
+	}
+}
+
+# What WEBSITE_MODE picks.
+(apex-redirect) {
+	handle {
+		import to-audit
+	}
+}
+(www-redirect) {
+	handle {
+		import to-audit
+	}
+}
+(apex-live) {
+	import website
+}
+(www-live) {
+	handle {
+		redir https://{$WEBSITE_DOMAIN}{uri} 307
+	}
+}
+
+# ── Sites ─────────────────────────────────────────────────────────────────────
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
@@ -11,31 +138,19 @@
 	reverse_proxy nextjs:3000
 }
 
-# TEMPORARY: the app's old domain, which a different site will take over.
-# Remove this block (and RETIRED_DOMAIN) once its DNS no longer points here.
-# Redirects must stay temporary (307): browsers remember permanent ones.
-{$RETIRED_DOMAIN}, www.{$RETIRED_DOMAIN} {
+{$WEBSITE_DOMAIN} {
+	import old-app-domain
+	import apex-{$WEBSITE_MODE}
+}
+
+www.{$WEBSITE_DOMAIN} {
+	import old-app-domain
+	import www-{$WEBSITE_MODE}
+}
+
+# Private preview of the website, in both modes: compose publishes this port to the
+# server itself only, so it is reached through SSH.
+http://:8081 {
 	header -Server
-	# Keeps what returning browsers already enforce (same value as the app's).
-	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
-
-	# Update check for the old service worker: browsers ignore a redirect here, so
-	# serve the kill switch instead.
-	handle /sw.js {
-		root * /srv/retired
-		header Cache-Control "no-store"
-		file_server
-	}
-
-	# Payment providers do not follow redirects: deliver webhooks directly.
-	handle /api/webhooks/* {
-		reverse_proxy nextjs:3000
-	}
-
-	handle {
-		# Deletes the old service worker and caches on the first redirected visit
-		# (browsers do not check /sw.js when a visit redirects elsewhere).
-		header Clear-Site-Data `"storage"`
-		redir https://{$SITE_DOMAIN}{uri} 307
-	}
+	import website
 }
