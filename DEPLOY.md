@@ -135,7 +135,8 @@ Cloudflare R2 notes (production uses `r2:raivan-db-backups`):
 - Token: **Object Read & Write**, scoped to the one bucket. Do **not** set Client IP Address
   Filtering — R2 then rejects every S3 request with 403 even from the allowed IP.
 - The remote needs `no_check_bucket = true` (the token cannot create buckets).
-- Since 31 Dec 2026 the bucket deletes copies after 30 days and has a 14-day bucket lock: no copy
+- Since 31 Dec 2026 the bucket deletes copies after 14 days
+  (rule `delete-backups-after-14-days`) and has a 14-day bucket lock: no copy
   can be deleted or overwritten in its first 14 days, even with the server's token.
 - Ubuntu's rclone 1.60 logs `NotImplemented (501)` on the first upload attempt and succeeds on
   retry; the uploaded object is byte-identical (verified by sha256 + test restore).
