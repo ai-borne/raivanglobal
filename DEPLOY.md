@@ -112,15 +112,19 @@ value form (`true` or `1`) was taken from Microsoft's documentation, not yet see
 (L3 live check). Google sign-in likewise needs `email_verified: true`; right after deploying S17,
 sign in as admin with Google to confirm nobody is locked out.
 
-## 7. Backups (hourly, encrypted)
+## 7. Backups (every 6 hours, encrypted)
 
 ```bash
 openssl rand -hex 32 > ~/.backup-passphrase && chmod 600 ~/.backup-passphrase
 # store a copy of this passphrase OFF the server too
 ./deploy/backup.sh          # test once
 crontab -e                  # add:
-# 0 * * * * cd /home/deploy/app && ./deploy/backup.sh >> /home/deploy/backup.log 2>&1
+# 0 */6 * * * cd /home/deploy/app && ./deploy/backup.sh >> /home/deploy/backup.log 2>&1
 ```
+
+Every 6 hours is only until the first client: 05:30, 11:30, 17:30 and 23:30 IST (the server clock
+is UTC). Then go back to hourly: `0 * * * *` in the crontab, and the DB backup heartbeat in Better
+Stack back to 1 hour. Change both together, or Better Stack raises false alerts (or misses real ones).
 
 Off-site copies: configure an rclone remote (`rclone config`, e.g. Cloudflare R2) and set
 `BACKUP_RCLONE_REMOTE` in `.env.docker`. Until then the script warns that backups live only on
@@ -131,6 +135,9 @@ Cloudflare R2 notes (production uses `r2:raivan-db-backups`):
 - Token: **Object Read & Write**, scoped to the one bucket. Do **not** set Client IP Address
   Filtering — R2 then rejects every S3 request with 403 even from the allowed IP.
 - The remote needs `no_check_bucket = true` (the token cannot create buckets).
+- Since 31 Dec 2026 the bucket deletes copies after 14 days
+  (rule `delete-backups-after-14-days`) and has a 14-day bucket lock: no copy
+  can be deleted or overwritten in its first 14 days, even with the server's token.
 - Ubuntu's rclone 1.60 logs `NotImplemented (501)` on the first upload attempt and succeeds on
   retry; the uploaded object is byte-identical (verified by sha256 + test restore).
 
@@ -233,12 +240,12 @@ the database and the AI service all answered; `503` means one of them did not.
 Each job pings its heartbeat URL on success and `<url>/fail` on failure; Better Stack alerts on
 a failure ping or a missing one. Create four heartbeats in Better Stack:
 
-| Heartbeat         | Env key                    | Period | Grace   |
-| ----------------- | -------------------------- | ------ | ------- |
-| DB backup         | `BACKUP_HEARTBEAT_URL`     | 1 hour | 30 min  |
-| Daily scraper     | `HEARTBEAT_URL_SCRAPER`    | 1 day  | 2 hours |
-| Weekly newsletter | `HEARTBEAT_URL_NEWSLETTER` | 1 week | 6 hours |
-| LinkedIn briefing | `HEARTBEAT_URL_BRIEFING`   | 1 week | 6 hours |
+| Heartbeat         | Env key                    | Period                                         | Grace   |
+| ----------------- | -------------------------- | ---------------------------------------------- | ------- |
+| DB backup         | `BACKUP_HEARTBEAT_URL`     | 6 hours (1 hour once backups are hourly again) | 30 min  |
+| Daily scraper     | `HEARTBEAT_URL_SCRAPER`    | 1 day                                          | 2 hours |
+| Weekly newsletter | `HEARTBEAT_URL_NEWSLETTER` | 1 week                                         | 6 hours |
+| LinkedIn briefing | `HEARTBEAT_URL_BRIEFING`   | 1 week                                         | 6 hours |
 
 Copy the four placeholder lines from `.env.docker.example` into `.env.docker`, then set each
 with `./deploy/set-env.sh <KEY>` and run `dc up -d` (FastAPI reads the job URLs at start;

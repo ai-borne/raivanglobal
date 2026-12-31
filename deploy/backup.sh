@@ -1,6 +1,7 @@
 #!/bin/bash
-# Encrypted Postgres backup. Run hourly from cron as the `deploy` user:
-#   0 * * * * cd /home/deploy/app && ./deploy/backup.sh >> /home/deploy/backup.log 2>&1
+# Encrypted Postgres backup. Run from cron as the `deploy` user, every 6 hours until
+# the first client, then hourly again (0 * * * *):
+#   0 */6 * * * cd /home/deploy/app && ./deploy/backup.sh >> /home/deploy/backup.log 2>&1
 #
 # - pg_dump (custom format) from the running postgres container
 # - encrypted with GPG AES-256 using the passphrase in BACKUP_PASSPHRASE_FILE
